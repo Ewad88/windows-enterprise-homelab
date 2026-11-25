@@ -29,7 +29,11 @@ DC01 recovery included successful Active Directory Domain Services and DNS start
 
 These tests validate VM-level recovery from the existing exports, but do not constitute a complete Active Directory forest recovery test.
 
-The configuration-loading mechanism has been independently tested. A full backup run using the revised configuration remains outstanding.
+On November 25, 2026, a complete backup execution using the revised configuration-loading mechanism was successfully performed. All automated preflight checks, virtual machine exports, and exported VHDX validation checks passed.
+
+The operation completed in 5 minutes and 30 seconds, creating a new timestamped backup set while preserving the previously recovery-tested November 11 backup.
+
+Following verification, the external backup volume was manually locked using BitLocker, safely ejected, and physically disconnected from ARGUS.
 
 ## Environment
 
@@ -39,7 +43,7 @@ The backup automation was developed and tested in the following homelab environm
 |-----------|---------------|
 | Hyper-V Host | ARGUS |
 | Host operating system | Windows 11 Pro |
-| PowerShell | PowerShell 7.6.6 |
+| PowerShell | PowerShell 7.6.6 (initial development, 7.6.10) (latest validation) |
 | Virtualization platform | Microsoft Hyper-V |
 | Domain controller VM | DC01 - Windows Server 2025 Evaluation |
 | Client VM | CLIENT01 - Windows 11 Enterprise Evaluation |
@@ -182,6 +186,32 @@ C:\ProgramData\ARGUS\BackupLogs\
 
 **Security consideration:** The local configuration file is executable PowerShell code. Only use a configuration file you trust, and restrict write access to authorized administrators.
 
+### 4. Secure the Backup Media
+
+After successful backup execution and validation, the external backup volume should be secured and disconnected from ARGUS.
+
+If Windows reports that the backup drive is still in use, close any applications or File Explorer windows accessing the volume before attempting to lock it.
+
+From an elevated PowerShell session, manually lock the BitLocker-protected volume:
+
+```powershell
+Lock-BitLocker -MountPoint "E:"
+```
+
+Verify the resulting lock status:
+
+```powershell
+Get-BitLockerVolume -MountPoint "E:" | Select-Object MountPoint, LockStatus
+```
+
+The expected lock status is `Locked`.
+
+Once the volume is locked, use the Windows Safely Remove Hardware and Eject Media feature. Physically disconnect the drive only after Windows confirms that removal is safe.
+
+This procedure was successfully validated on November 25, 2026, without requiring a forced dismount.
+
+Maintaining physically disconnected backup storage reduces exposure to ransomware, accidental deletion, and other host-level incidents. Offline storage does not, however, constitute immutable backup storage.
+
 ## Logging and Validation
 
 ### Backup Logging
@@ -211,6 +241,70 @@ Validation includes:
 - Verification of the expected dynamic VHDX type for CLIENT01.
 
 Successful validation confirms that the exported disks passed these checks. It does not independently establish that the guest operating systems, applications, or AD services can be successfully recovered.
+
+### Backup Execution Validation
+
+**Test date:** November 25, 2026
+
+**Objective:** Validate the complete backup workflow using the revised local configuration-loading mechanism and establish a current recovery point before further infrastructure changes.
+
+Prior to execution, the backup destination, local configuration, script implementation, virtual machine power states, and logging directory were manually reviewed.
+
+The backup script was executed from an elevated PowerShell session on ARGUS.
+
+#### Execution Results
+
+| Metric | Result |
+|--------|--------|
+| Start time | 12:43:06 PM |
+| Completion time | 12:48:36 PM |
+| Total execution time | 5 minutes, 30 seconds |
+| Available storage before execution | 1760.75 GB (PowerShell-reported) |
+| Automated preflight checks | Passed |
+| Physical disk identity verification | Passed |
+| BitLocker verification | Passed |
+| CLIENT01 export duration | 2 minutes, 43 seconds |
+| CLIENT01 VHDX validation | Passed |
+| DC01 export duration | 2 minutes, 46 seconds |
+| DC01 VHDX validation | Passed |
+| Final completion log | Verified |
+| Previous backup preservation | Verified |
+
+The successful backup was stored in:
+
+```text
+E:\Hyper-V-Backups\2026-11-25_124306
+```
+
+The persistent execution log was recorded at:
+
+```text
+C:\ProgramData\ARGUS\BackupLogs\Backup_2026-11-25-124306.log
+```
+
+Following script execution, the backup destination was independently inspected using PowerShell.
+
+```powershell
+Get-ChildItem 'E:\Hyper-V-Backups' -Directory
+```
+
+The directory listing confirmed that the new backup set was present and that the previously recovery-tested November 11 backup directory had been preserved.
+
+The contents of the new backup set were then inspected:
+
+```powershell
+Get-ChildItem 'E:\Hyper-V-Backups\2026-11-25_124306'
+```
+
+Both CLIENT01 and DC01 export directories were present.
+
+![Successful Hyper-V backup execution and directory validation](../../screenshots/security/28-hyperv-backup-execution-validation.png)
+
+*Figure 28 — Successful execution of the revised Hyper-V backup workflow, including preflight checks, virtual machine exports, VHDX validation, and independent verification of backup directories.*
+
+**Result:** The revised backup workflow successfully completed all automated checks, exports, and virtual disk validation procedures without requiring script modifications.
+
+Functional recovery from this specific backup set has not yet been tested.
 
 ### Limitations and Future Improvements
 
@@ -288,36 +382,31 @@ The `dcdiag` Advertising test reported that DC01 was not advertising as a time s
 
 These tests demonstrate successful restoration and targeted service validation from the existing Hyper-V exports. They do not establish complete Active Directory forest recovery, comprehensive Group Policy integrity, or successful recovery from every possible failure scenario.
 
-The exported backups were created before the revised configuration-loading mechanism was finalized. A complete backup execution using the revised configuration remains outstanding.
+The November 11 backups used during these recovery tests were created before the revised configuration-loading mechanism was finalized.
+
+A subsequent backup execution using the revised configuration was successfully completed on November 25, 2026. The new backup set passed automated export and virtual disk validation checks, but has not yet undergone a functional recovery test.
 
 **Overall result:** Both VM-level recovery tests completed successfully, with the Windows Time advertising warning and broader disaster-recovery limitations documented.
 
 ## Project Status
 
 - [x] Implement initial PowerShell backup automation.
-
 - [x] Successfully export both Hyper-V virtual machines.
-
 - [x] Validate exported virtual hard disks.
-
 - [x] Implement timestamped logging.
-
 - [x] Separate local disk configuration from version-controlled source code.
-
 - [x] Independently test local configuration loading and disk identifier matching.
-
 - [x] Perform a controlled CLIENT01 recovery test.
-
 - [x] Perform a controlled DC01 recovery test on an isolated private Hyper-V network.
-
 - [x] Validate recovered Active Directory services, domain controller discovery, and SYSVOL initialization.
-
 - [x] Document recovery procedures, diagnostic findings, and limitations.
-
-- [ ] Complete a full backup using the revised configuration.
-
+- [x] Complete a full backup using the revised configuration.
+- [x] Verify preservation of the previously recovery-tested backup set.
+- [x] Validate manual BitLocker locking and safe removal of backup storage.
 - [ ] Investigate the Windows Time advertising warning on the original DC01.
-
 - [ ] Develop and test an Active Directory-aware system-state backup and recovery procedure.
+- [ ] Develop a formal backup retention and rotation policy.
+- [ ] Refactor VM export and disk validation logic to support additional virtual machines.
+- [ ] Perform periodic functional recovery tests using subsequent backup sets.
 
 **Important:** Successful Hyper-V exports and VM-level recovery tests do not replace Active-Directory-aware system-state backups or comprehensive disaster-recovery planning.

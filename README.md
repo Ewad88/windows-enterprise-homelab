@@ -1,4 +1,3 @@
-
 # Windows Enterprise Homelab
 
 A hands-on Windows enterprise infrastructure and security administration lab built using Microsoft Hyper-V, Windows Server 2025, and Active Directory Domain Services.
@@ -160,6 +159,18 @@ Backups are stored beneath:
 E:\Hyper-V-Backups\
 ```
 
+### Backup Execution Validation
+
+On November 25, 2026, the complete backup workflow was successfully executed using the revised local configuration-loading mechanism.
+
+All automated preflight checks, virtual machine exports, and VHDX validation checks passed. The operation completed in 5 minutes and 30 seconds while preserving the previously recovery-tested backup set.
+
+The new backup establishes a current recovery point incorporating the recently deployed workstation security policies and auditing configuration.
+
+Following validation, the external backup volume was manually locked using BitLocker, safely ejected, and physically disconnected from ARGUS.
+
+Functional recovery from this specific backup set has not yet been tested.
+
 ### Recovery Validation
 
 On November 16, 2026, both DC01 and CLIENT01 were successfully restored as independent Hyper-V virtual machines from previously created exports.
@@ -170,11 +181,11 @@ DC01 successfully booted and demonstrated functioning Active Directory Domain Se
 
 The recovery exercise also demonstrated Active Directory VM-Generation ID safeguards and included troubleshooting of DFS Replication configuration access.
 
-Remaining work: A complete backup execution using the revised script configuration, Active Directory-aware system-state recovery testing, and investigation of the domain controller's Windows Time advertising warning.
+Remaining work: Active Directory-aware system-state backup and recovery testing, investigation of the domain controller's Windows Time advertising warning, and periodic functional recovery testing of subsequent backup sets.
 
 These tests establish VM-level recoverability but do not constitute a complete Active Directory forest disaster-recovery validation.
 
-For implementation details, recovery procedures, test results, and limitations, see the Hyper-V Backup Automation documentation.
+For implementation details, recovery procedures, test results, and limitations, see the [Hyper-V Backup Automation documentation](scripts/backup/README.md).
 
 ## Project Roadmap
 
@@ -196,11 +207,20 @@ For implementation details, recovery procedures, test results, and limitations, 
 - [x] Deploy and validate workstation inactivity security policy using Active Directory Group Policy.
 - [x] Deploy and validate Windows Defender Firewall Domain Profile settings through Group Policy.
 - [x] Configure and validate Windows Security auditing, process creation monitoring, and event correlation.
+- [x] Validate a complete backup run using the revised configuration.
+- [x] Validate manual BitLocker locking and safe removal of offline backup storage.
 
 ### Upcoming Milestones
 
-- [ ] Validate a complete backup run using the revised configuration.
+- [ ] Assess and document physical and virtual network infrastructure.
+- [ ] Implement and validate network segmentation and connectivity controls.
+- [ ] Develop practical network troubleshooting procedures.
+- [ ] Deploy a domain-joined Windows Server member server (FILE01).
+- [ ] Configure and validate SMB file sharing and NTFS access controls.
 - [ ] Develop reusable PowerShell administration scripts.
+- [ ] Expand backup automation to support additional virtual machines.
+- [ ] Develop a formal backup retention and rotation policy.
+- [ ] Perform periodic functional recovery tests using subsequent backup sets.
 - [ ] Investigate and resolve the domain controller's Windows Time advertising warning.
 - [ ] Implement additional Active Directory security hardening.
 - [ ] Explore centralized log collection and security monitoring.
@@ -244,8 +264,12 @@ The core Windows enterprise environment is operational, including the ARGUS Hype
 
 Foundational Active Directory configuration, departmental security groups, account provisioning, host security controls, encrypted backup storage, and Hyper-V backup automation have been established.
 
+Workstation security policies have been deployed and validated through Active Directory Group Policy, including interactive session security, Windows Defender Firewall configuration, and Windows Security auditing with process creation monitoring and event correlation.
+
 Controlled recovery exercises completed on November 16, 2026, demonstrated successful VM-level restoration of both DC01 and CLIENT01. Recovery findings, troubleshooting procedures, and outstanding limitations are documented in the backup project README.
 
-Current development focus: Active Directory administration, Group Policy implementation, endpoint security configuration, and PowerShell automation.
+On November 25, 2026, a subsequent backup execution successfully validated the revised configuration-loading mechanism and established a current recovery point before further infrastructure development.
 
-Future work will expand into Windows security auditing, centralized event collection, and practical cybersecurity monitoring exercises.
+Current development focus: Enterprise network infrastructure assessment, network segmentation, connectivity troubleshooting, and infrastructure administration.
+
+Future work will expand into member server deployment, file services and access control, infrastructure health monitoring, backup automation improvements, centralized event collection, and practical cybersecurity monitoring exercises.
