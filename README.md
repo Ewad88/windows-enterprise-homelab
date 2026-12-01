@@ -13,6 +13,7 @@ This project simulates a small enterprise Windows environment for developing pra
 - Security hardening and access control
 - Security monitoring and event log analysis
 - Backup and disaster recovery
+- Technical troubleshooting and incident documentation
 
 The environment is hosted on a dedicated Windows 11 Pro workstation named **ARGUS**.
 
@@ -187,6 +188,31 @@ These tests establish VM-level recoverability but do not constitute a complete A
 
 For implementation details, recovery procedures, test results, and limitations, see the [Hyper-V Backup Automation documentation](scripts/backup/README.md).
 
+## Technical Troubleshooting
+
+The project maintains a dedicated collection of technical
+troubleshooting case studies documenting operational issues
+encountered during infrastructure administration and maintenance.
+
+Each case study emphasizes systematic diagnostic investigation,
+evidence-based root cause analysis, targeted remediation,
+functional validation, and documented lessons learned.
+
+### Troubleshooting Case Studies
+
+| Incident | Date | Status |
+|---|---|---|
+| [WinGet Source Registration Failure — Diagnosis and Recovery](docs/Troubleshooting/01-winget-source-registration.md) | December 1, 2026 | Resolved |
+
+The WinGet investigation demonstrated comparative testing across
+user security contexts, application package registration analysis,
+diagnostic log interpretation, Registry-based application inventory,
+and installer compatibility assessment.
+
+The affected repository functionality was restored without
+reinstalling App Installer or removing the existing PowerShell
+installation.
+
 ## Project Roadmap
 
 ### Completed Milestones
@@ -209,6 +235,8 @@ For implementation details, recovery procedures, test results, and limitations, 
 - [x] Configure and validate Windows Security auditing, process creation monitoring, and event correlation.
 - [x] Validate a complete backup run using the revised configuration.
 - [x] Validate manual BitLocker locking and safe removal of offline backup storage.
+- [x] Establish a dedicated technical troubleshooting knowledge base.
+- [x] Diagnose, remediate, and document a user-specific WinGet source registration failure.
 
 ### Upcoming Milestones
 
@@ -234,7 +262,9 @@ windows-enterprise-homelab/
 │   ├── 01-Infrastructure/
 │   ├── 02-ActiveDirectory/
 │   ├── 03-GroupPolicy/
-│   └── 04-ClientDeployment/
+│   ├── 04-ClientDeployment/
+│   └── Troubleshooting/
+│       └── 01-winget-source-registration.md
 ├── scripts/
 │   ├── active-directory/
 │   ├── backup/
@@ -243,6 +273,8 @@ windows-enterprise-homelab/
 │   │   └── README.md
 │   └── infrastructure/
 ├── screenshots/
+│   ├── security/
+│   └── troubleshooting/
 ├── .gitignore
 ├── .gitattributes
 └── README.md
@@ -258,7 +290,7 @@ All employee identities and organizational details are fictional and intended fo
 
 ## Project Status
 
-**Active Development — November 2026**
+**Active Development — December 2026**
 
 The core Windows enterprise environment is operational, including the ARGUS Hyper-V host, DC01 domain controller, and domain-joined CLIENT01 workstation.
 
@@ -269,6 +301,9 @@ Workstation security policies have been deployed and validated through Active Di
 Controlled recovery exercises completed on November 16, 2026, demonstrated successful VM-level restoration of both DC01 and CLIENT01. Recovery findings, troubleshooting procedures, and outstanding limitations are documented in the backup project README.
 
 On November 25, 2026, a subsequent backup execution successfully validated the revised configuration-loading mechanism and established a current recovery point before further infrastructure development.
+
+On December 1, 2026, a user-specific Windows Package Manager source registration failure was diagnosed and resolved on ARGUS. The investigation established a dedicated technical troubleshooting knowledge base and demonstrated targeted application package remediation, functional validation, and controlled application
+maintenance decision-making.
 
 Current development focus: Enterprise network infrastructure assessment, network segmentation, connectivity troubleshooting, and infrastructure administration.
 
