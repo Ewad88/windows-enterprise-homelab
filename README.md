@@ -8,11 +8,14 @@ This project simulates a small enterprise Windows environment for developing pra
 
 - Windows Server administration
 - Active Directory and identity management
-- Network infrastructure and DNS
-- PowerShell automation
+- Enterprise network infrastructure and segmentation
+- DNS, LDAP, and Kerberos service discovery
+- OSI-based network diagnostics and troubleshooting
+- PowerShell administration and automation
 - Security hardening and access control
-- Security monitoring and event log analysis
+- Security monitoring and event log correlation
 - Backup and disaster recovery
+- Controlled configuration changes and rollback validation
 - Technical troubleshooting and incident documentation
 
 The environment is hosted on a dedicated Windows 11 Pro workstation named **ARGUS**.
@@ -36,8 +39,15 @@ The goal is to build, secure, document, and maintain an enterprise-style environ
 | Recovery Test Switch | RECOVERY-PRIVATE (Private) |
 | Host Lab IP | 10.50.10.1/24 |
 | Domain Controller IP | 10.50.10.10/24 |
+| Domain-Joined Client IP | 10.50.10.20/24 |
+| Enterprise Lab Subnet | 10.50.10.0/24 |
 
-The primary lab uses an isolated Hyper-V internal virtual switch for communication between ARGUS and the domain environment.
+
+The primary lab uses a Hyper-V internal virtual switch for communication between ARGUS and the domain environment.
+
+DC01 and CLIENT01 reside on the dedicated 10.50.10.0/24 lab subnet. The lab network operates separately from the physical network and the Windows-managed Hyper-V Default Switch.
+
+Network segmentation, IPv4 routing restrictions, and host firewall behavior have been investigated and functionally validated within the documented scope.
 
 A separate private Hyper-V switch, RECOVERY-PRIVATE, supports isolated virtual machine recovery testing without connecting restored domain controllers to the original lab network.
 
@@ -93,6 +103,67 @@ Four Global Security groups have been created:
 
 Four fictional employee accounts have been provisioned and assigned to their respective departmental security groups.
 
+## Network Infrastructure and Diagnostics
+
+The enterprise lab incorporates dedicated virtual networking, static IPv4 addressing, Active Directory-integrated DNS, and host-level traffic filtering.
+
+A four-part networking investigation establishes the infrastructure baseline, examines network communication and enterprise service discovery, and validates selected network isolation and firewall controls.
+
+### Network Architecture
+
+| Component | Configuration |
+| --- | --- |
+| Enterprise Lab Network | 10.50.10.0/24 |
+| ARGUS Lab Interface | 10.50.10.1 |
+| DC01 | 10.50.10.10 |
+| CLIENT01 | 10.50.10.20 |
+| Primary Lab DNS Server | DC01 — 10.50.10.10 |
+| Primary Virtual Switch | LAB-Internal |
+| Recovery Virtual Switch | RECOVERY-PRIVATE |
+| DC01 Default IPv4 Route | Not present |
+| ARGUS IPv4 Forwarding | Disabled on all examined IPv4 interfaces |
+
+The enterprise lab and recovery environments use separate Hyper-V virtual switches to maintain distinct network segments.
+
+The Windows-managed Default Switch operates separately from the enterprise lab network.
+
+### Networking Lab Documentation
+
+| Lab | Investigation |
+| --- | --- |
+| [Lab 01 — Network Infrastructure Baseline](docs/05-Networking/01-network-infrastructure-baseline.md) | Hyper-V switch inventory, network adapters, IPv4 addressing, MAC address allocation, VLAN configuration, routing, and IP forwarding |
+| [Lab 02 — Network Connectivity and Diagnostics](docs/05-Networking/02-network-connectivity-and-diagnostics.md) | Route selection, ARP neighbor discovery, neighbor state transitions, ICMP connectivity, TCP service validation, and DNS resolution |
+| [Lab 03 — Active Directory Service Discovery](docs/05-Networking/03-active-directory-service-discovery.md) | DNS SRV records, domain controller discovery, LDAP connectivity, Kerberos authentication, security event correlation, and SPN validation |
+| [Lab 04 — Network Isolation and Firewall Validation](docs/05-Networking/04-network-isolation-and-firewall-validation.md) | Network segmentation, effective firewall policy, controlled ICMPv4 exception testing, rollback validation, and external IPv4 connectivity restrictions |
+
+### Validated Networking Capabilities
+
+The networking investigations established practical experience in:
+
+- Hyper-V virtual switch and network adapter administration.
+- IPv4 addressing, subnet interpretation, and route selection.
+- MAC address allocation and ARP neighbor cache interpretation.
+- Differentiating network connectivity from application service availability.
+- Active Directory DNS A and SRV record discovery.
+- Domain controller discovery and site-awareness fundamentals.
+- Kerberos ticket cache inspection and authentication event correlation.
+- Service Principal Name registration and duplicate SPN validation.
+- Effective Windows Defender Firewall policy investigation.
+- Narrowly scoped firewall exception testing and configuration rollback.
+- OSI-based diagnostic reasoning and evidence-based troubleshooting.
+
+### Network Isolation Validation
+
+A controlled firewall investigation demonstrated that unsuccessful ICMP communication between DC01 and ARGUS was attributable to host firewall filtering rather than the absence of a local network route.
+
+A temporary, narrowly scoped inbound ICMPv4 exception restored connectivity. Removing the exception restored the original connectivity behavior.
+
+External IPv4 connectivity testing from DC01 returned local transmit failure messages consistent with the absence of an applicable destination route.
+
+No permanent firewall exception was retained.
+
+These investigations establish specific connectivity restrictions under the tested configuration rather than comprehensive proof of network isolation across all protocols and communication paths.
+
 ## Security Implementation
 
 The lab incorporates security controls designed to support least privilege, data protection, administrative accountability, and separation of production-like infrastructure from recovery testing.
@@ -102,8 +173,10 @@ Implemented security measures include:
 - Separation of standard-user and privileged administrator accounts on ARGUS.
 - Disabled built-in Windows Administrator account.
 - Windows Hello PIN authentication for daily host access.
-- Windows Defender Firewall rules restricting lab connectivity.
-- Isolated Hyper-V networking for Active Directory infrastructure.
+- Windows Defender Firewall policy restricting inbound host connectivity.
+- Functionally validated, narrowly scoped firewall exception and rollback procedures.
+- Dedicated Hyper-V network segmentation for Active Directory infrastructure.
+- Validated IPv4 routing restrictions and host IP forwarding configuration.
 - Dedicated private virtual networking for recovery testing.
 - SSH key-based authentication for GitHub.
 - NTFS repository ownership and permission management.
@@ -124,11 +197,13 @@ Policy deployment and enforcement were validated on CLIENT01 using Group Policy 
 
 Security auditing validation also included correlating successful logon events (4624), special privilege assignment events (4672), and process creation events (4688) using a shared Windows Logon ID.
 
-**Group Policy Lab Documentation:**
+### Group Policy Lab Documentation
 
-- [Lab 01 — Workstation Security Baseline](docs/03-GroupPolicy/01-workstation-security-baseline.md)
-- [Lab 02 — Windows Defender Firewall](docs/03-GroupPolicy/02-windows-defender-firewall.md)
-- [Lab 03 — Windows Security Auditing](docs/03-GroupPolicy/03-windows-security-auditing.md)
+| Lab | Investigation |
+| --- | --- |
+| [Lab 01 — Workstation Security Baseline](docs/03-GroupPolicy/01-workstation-security-baseline.md) | Group Policy creation, organizational unit targeting, interactive session security, inactivity timeout enforcement, and functional validation |
+| [Lab 02 — Windows Defender Firewall](docs/03-GroupPolicy/02-windows-defender-firewall.md) | Domain Profile firewall configuration, inbound and outbound connection policies, effective policy inspection, and Registry validation |
+| [Lab 03 — Windows Security Auditing](docs/03-GroupPolicy/03-windows-security-auditing.md) | Advanced audit policy configuration, process creation auditing, command-line logging, and security event correlation using Windows Logon IDs |
 
 ### Administrative Account Separation
 
@@ -213,6 +288,18 @@ The affected repository functionality was restored without
 reinstalling App Installer or removing the existing PowerShell
 installation.
 
+## Technical References
+
+The repository maintains reusable technical reference material to support infrastructure administration, troubleshooting, and continued lab development.
+
+Unlike individual lab investigations, these resources consolidate diagnostic concepts, command references, and practical administrative guidance for use across multiple areas of the environment.
+
+| Reference | Description |
+| --- | --- |
+| [Windows Network Diagnostics — Quick Reference](docs/Reference/network-diagnostics-reference-osi.md) | OSI model, PowerShell diagnostic commands, troubleshooting workflows, neighbor discovery states, enterprise service ports, and evidence-based diagnostic methodology |
+
+Reference material is intended to support question-driven troubleshooting rather than indiscriminate command execution.
+
 ## Project Roadmap
 
 ### Completed Milestones
@@ -237,22 +324,35 @@ installation.
 - [x] Validate manual BitLocker locking and safe removal of offline backup storage.
 - [x] Establish a dedicated technical troubleshooting knowledge base.
 - [x] Diagnose, remediate, and document a user-specific WinGet source registration failure.
+- [x] Assess and document physical and virtual network infrastructure.
+- [x] Establish IPv4 addressing, routing, VLAN, and forwarding baselines.
+- [x] Investigate ARP neighbor discovery and reachability state transitions.
+- [x] Validate network connectivity and selected enterprise service endpoints.
+- [x] Investigate Active Directory DNS SRV records and domain controller discovery.
+- [x] Correlate Kerberos ticket cache information with Windows Security events.
+- [x] Validate Service Principal Name registration and investigate duplicate SPNs.
+- [x] Validate existing network segmentation and selected connectivity restrictions.
+- [x] Perform controlled firewall exception testing and rollback validation.
+- [x] Develop and document OSI-based network troubleshooting procedures.
+- [x] Establish a reusable technical reference collection.
 
 ### Upcoming Milestones
 
-- [ ] Assess and document physical and virtual network infrastructure.
-- [ ] Implement and validate network segmentation and connectivity controls.
-- [ ] Develop practical network troubleshooting procedures.
 - [ ] Deploy a domain-joined Windows Server member server (FILE01).
 - [ ] Configure and validate SMB file sharing and NTFS access controls.
-- [ ] Develop reusable PowerShell administration scripts.
+- [ ] Establish server resource utilization and infrastructure health baselines.
+- [ ] Investigate Windows service health and operational event logs.
+- [ ] Develop reusable PowerShell administration scripts and functions.
 - [ ] Expand backup automation to support additional virtual machines.
+- [ ] Develop structured error handling and validation for administrative automation.
 - [ ] Develop a formal backup retention and rotation policy.
 - [ ] Perform periodic functional recovery tests using subsequent backup sets.
 - [ ] Investigate and resolve the domain controller's Windows Time advertising warning.
 - [ ] Implement additional Active Directory security hardening.
 - [ ] Explore centralized log collection and security monitoring.
 - [ ] Develop and test Active Directory-aware system-state backup and recovery procedures.
+- [ ] Explore redundant domain controller deployment, replication, and authentication failover.
+- [ ] Conduct independent infrastructure troubleshooting and controlled fault scenarios.
 
 ## Repository Structure
 
@@ -263,6 +363,13 @@ windows-enterprise-homelab/
 │   ├── 02-ActiveDirectory/
 │   ├── 03-GroupPolicy/
 │   ├── 04-ClientDeployment/
+│   ├── 05-Networking/
+│   │   ├── 01-network-infrastructure-baseline.md
+│   │   ├── 02-network-connectivity-and-diagnostics.md
+│   │   ├── 03-active-directory-service-discovery.md
+│   │   └── 04-network-isolation-and-firewall-validation.md
+│   ├── Reference/
+│   │   └── network-diagnostics-reference-osi.md
 │   └── Troubleshooting/
 │       └── 01-winget-source-registration.md
 ├── scripts/
@@ -273,20 +380,39 @@ windows-enterprise-homelab/
 │   │   └── README.md
 │   └── infrastructure/
 ├── screenshots/
+│   ├── networking/
 │   ├── security/
 │   └── troubleshooting/
 ├── .gitignore
 ├── .gitattributes
+├── CONTRIBUTING.md
 └── README.md
 ```
 
 ## Documentation and Security
 
-This repository contains sanitized lab documentation, configuration examples, and PowerShell scripts.
+This repository contains sanitized lab documentation, configuration examples, technical reference material, troubleshooting case studies, and PowerShell scripts.
 
-Passwords, private SSH keys, BitLocker recovery keys, virtual machine disks, and other sensitive material are excluded from version control.
+Technical documentation emphasizes:
+
+- Clearly defined investigation objectives and diagnostic questions.
+- Recorded infrastructure configuration and environmental context.
+- PowerShell command interpretation and observed results.
+- Numbered screenshot figures with descriptive captions.
+- Evidence-based diagnostic conclusions.
+- Explicit validation criteria and scope limitations.
+- Controlled configuration changes and rollback verification.
+- Relevant security considerations and operational lessons learned.
+
+Selected infrastructure identifiers and sensitive information are redacted from published screenshots using solid red overlays.
+
+Passwords, private SSH keys, BitLocker recovery keys, virtual machine disks, authentication artifacts containing sensitive information, and machine-specific configuration secrets are excluded from version control.
 
 All employee identities and organizational details are fictional and intended for educational use.
+
+The environment is designed for practical infrastructure administration and cybersecurity education. Documented security controls and validation exercises do not constitute formal compliance certification or a comprehensive security assessment.
+
+For repository organization, technical documentation conventions, diagnostic methodology, PowerShell development, screenshot redaction, and version control practices, see the [Repository Contribution and Documentation Standards](CONTRIBUTING.md).
 
 ## Project Status
 
@@ -305,6 +431,16 @@ On November 25, 2026, a subsequent backup execution successfully validated the r
 On December 1, 2026, a user-specific Windows Package Manager source registration failure was diagnosed and resolved on ARGUS. The investigation established a dedicated technical troubleshooting knowledge base and demonstrated targeted application package remediation, functional validation, and controlled application
 maintenance decision-making.
 
-Current development focus: Enterprise network infrastructure assessment, network segmentation, connectivity troubleshooting, and infrastructure administration.
+On December 3, 2026, the foundational enterprise networking investigation and documentation series was completed.
 
-Future work will expand into member server deployment, file services and access control, infrastructure health monitoring, backup automation improvements, centralized event collection, and practical cybersecurity monitoring exercises.
+The investigation established physical and virtual network infrastructure baselines, IPv4 routing and neighbor discovery behavior, Active Directory service discovery, Kerberos authentication event correlation, and selected network isolation and firewall controls.
+
+Controlled firewall exception testing demonstrated successful connectivity restoration and subsequent rollback without retaining a permanent diagnostic firewall exception.
+
+A reusable OSI-based Windows network diagnostics reference guide was also established to support continued infrastructure troubleshooting and administration.
+
+**Current development focus:** Enterprise member server deployment, infrastructure operations, file services, access control, and PowerShell administration.
+
+Future work will expand into infrastructure health monitoring, reusable administrative automation, backup workflow improvements, Active Directory redundancy, centralized event collection, and practical cybersecurity monitoring exercises.
+
+The project continues to emphasize repeatable administrative procedures, least privilege, evidence-based troubleshooting, controlled configuration changes, and professional technical documentation.
